@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Daily Expense Tracker</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f9f9f9;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+        }
+        form, table {
+            max-width: 800px;
+            margin: auto;
+        }
+        input, select, button {
+            padding: 10px;
+            margin: 5px;
+            width: calc(100% - 22px);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: #fff;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background: #f4f4f4;
+        }
+        .charts {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        canvas {
+            background: #fff;
+            padding: 10px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Daily Expense Tracker</h1>
+
+    <form id="expenseForm">
+        <input type="number" id="amount" placeholder="Amount" required>
+        <select id="category" required>
+            <option value="">Select Category</option>
+            <option>Food</option>
+            <option>Transport</option>
+            <option>Shopping</option>
+            <option>Bills</option>
+            <option>Entertainment</option>
+            <option>Other</option>
+        </select>
+        <input type="date" id="date" required>
+        <input type="text" id="note" placeholder="Note (optional)">
+        <button type="submit">Add Expense</button>
+    </form>
+
+    <table id="expenseTable">
+        <thead>
+            <tr>
+                <th>Amount</th>
+                <th>Category</th>
+                <th>Date</th>
+                <th>Note</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <div class="charts">
+        <canvas id="barChart" width="400" height="300"></canvas>
+        <canvas id="pieChart" width="400" height="300"></canvas>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const expenseForm = document.getElementById('expenseForm');
+        const expenseTableBody = document.querySelector('#expenseTable tbody');
+        let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+
+        function saveExpenses() {
+            localStorage.setItem('expenses', JSON.stringify(expenses));
+        }
+
+        function renderExpenses() {
+            expenseTableBody.innerHTML = '';
+            expenses.forEach((exp, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = 
+                    <td>$${exp.amount}</td>
+                    <td>${exp.category}</td>
+                    <td>${exp.date}</td>
+                    <td>${exp.note}</td>
+                    <td><button onclick="deleteExpense(${index})">Delete</button></td>
+                ;
+                expenseTableBody.appendChild(row);
+            });
+            updateCharts();
+        }
+
+        function deleteExpense(index) {
+            expenses.splice(index, 1);
+            saveExpenses();
+            renderExpenses();
+        }
+
+        expenseForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const expense = {
+                amount: parseFloat(document.getElementById('amount').value),
+                category: document.getElementById('category').value,
+                date: document.getElementById('date').value,
+                note: document.getElementById('note').value
+            };
+            expenses.push(expense);
+            saveExpenses();
+            renderExpenses();
+            expenseForm.reset();
+        });
+
+        function updateCharts() {
+            const categoryTotals = {};
+            expenses.forEach(exp => {
+                categoryTotals[exp.category] = (categoryTotals[exp.category] || 0) + exp.amount;
+            });
+
+            const labels = Object.keys(categoryTotals);
+            const data = Object.values(categoryTotals);
+
+            new Chart(document.getElementById('barChart'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Expenses by Category',
+                        data: data,
+                        backgroundColor: 'rgba(54, 162, 235, 0.6)'
+                    }]
+                }
+            });
+
+            new Chart(document.getElementById('pieChart'), {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: ['#ff6384','#36a2eb','#cc65fe','#ffce56','#4bc0c0','#9966ff']
+                    }]
+                }
+            });
+        }
+
+        renderExpenses();
+    </script>
+</body>
+</html>
+
